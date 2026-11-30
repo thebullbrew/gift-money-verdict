@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Gift Money Verdict — Is the family down-payment help really a gift?</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-32.png"><link rel="apple-touch-icon" href="icons/icon-180.png">
+<style>
+:root{--bg:#0B0B0D;--surface:#141417;--text:#F4F1E8;--accent:#C8B98A;--accent2:#4A4A52;--border:#2A2A30;--muted:#B9B4A3}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(1200px 600px at 20% -10%,rgba(200,185,138,.08),transparent),radial-gradient(800px 400px at 90% 10%,rgba(74,74,82,.25),transparent),var(--bg);color:var(--text);font-family:Georgia,serif;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 18px 60px}
+.eyebrow{letter-spacing:.28em;text-transform:uppercase;color:var(--accent);font-size:.72rem}
+h1{font-size:clamp(2.2rem,6vw,4rem);line-height:1;margin:.2em 0;font-weight:500}
+.sub{font-style:italic;color:var(--muted);font-size:1.15rem;max-width:720px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--border);padding:20px}
+label{display:block;font-size:.82rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+input,select{width:100%;padding:11px;background:#0B0B0D;border:1px solid var(--border);color:var(--text);font-family:Georgia,serif;font-size:1rem}
+button{background:var(--accent);color:#0B0B0D;border:0;padding:12px 18px;font-family:Georgia,serif;font-weight:700;cursor:pointer;margin:6px 6px 0 0}
+button.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.seal{display:inline-block;border:2px solid var(--accent);color:var(--accent);padding:10px 16px;border-radius:999px;font-size:1.3rem;letter-spacing:.06em;margin:10px 0}
+.big{font-size:2.4rem;color:var(--accent);line-height:1}
+.row{display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding:8px 0}
+.bar{height:14px;background:#222;display:flex;margin:12px 0}.bar div{height:100%}
+table{width:100%;border-collapse:collapse;font-size:.95rem}th,td{border-bottom:1px solid var(--border);padding:8px;text-align:right}th:first-child,td:first-child{text-align:left}
+.note{color:var(--muted);font-size:.92rem}.preset{font-size:.9rem}
+</style></head><body><div class="wrap">
+<p class="eyebrow">Daily Tool · No. 63 · For Homebuyers &amp; The Family Helping Them</p>
+<h1>The Gift Money Verdict</h1>
+<p class="sub">Family help with a down payment is generous — until a lender, the IRS, or a quiet repayment expectation turns a gift into a problem. Price the paperwork before you price the house.</p>
+<div>
+<button class="ghost preset" onclick="preset(0)">First Home, One Parent</button>
+<button class="ghost preset" onclick="preset(1)">Couple Helps Couple</button>
+<button class="ghost preset" onclick="preset(2)">Big Gift, One Donor</button>
+<button class="ghost preset" onclick="preset(3)">Secret Loan</button>
+</div>
+<div class="grid" style="margin-top:18px">
+<div class="card"><h2>Your numbers</h2>
+<label>Home price ($)</label><input id="price" type="number" value="425000">
+<label>Gift amount ($)</label><input id="gift" type="number" value="60000">
+<label>Donors (people giving)</label><input id="donors" type="number" value="2" min="1" max="4">
+<label>Recipients (people receiving)</label><input id="recipients" type="number" value="1" min="1" max="4">
+<label>Annual exclusion per donor → recipient ($)</label><input id="exclusion" type="number" value="19000">
+<label>Is repayment expected?</label><select id="isLoan"><option value="gift">No — true gift</option><option value="unsure">Not said out loud</option><option value="loan">Yes — it is really a loan</option></select>
+<label>If a loan: monthly repayment ($)</label><input id="repay" type="number" value="0">
+<label>Cash reserves left after closing ($)</label><input id="reserves" type="number" value="18000">
+<label>Can the gift be split across Dec / Jan?</label><select id="split"><option value="no">No</option><option value="yes">Yes — split across year-end</option></select>
+<button onclick="calc()">Get the verdict</button><button class="ghost" onclick="saveCase()">Save case</button><button class="ghost" onclick="copySummary()">Copy summary</button>
+<p class="note">Exclusion is an input, not a promise — the IRS figure changes. Excess over the exclusion usually means a gift-tax return (Form 709) and use of lifetime exemption, not a tax bill today. This is education, not tax or legal advice.</p>
+<div id="saved"></div>
+</div>
+<div class="card"><h2>The verdict</h2><div id="out"></div></div>
+</div>
+<div class="card" style="margin-top:18px"><h2>How the capacity math works</h2>
+<p>Tax-free capacity = donors × recipients × annual exclusion. Two parents giving to a couple is four pairs — four exclusions, not one. Splitting across December and January doubles the window. Anything above capacity is not automatically taxed; it is reported and counted against the donor's lifetime exemption.</p>
+<p>The lender cares about a different question: is it a gift, or a hidden loan? A repayment — even an informal one — is debt. Counted honestly, it raises the payment the underwriter must use. Hiding it is the trap, not the help itself.</p>
+<div id="table"></div></div>
+<p class="note" style="margin-top:20px">Built for Bull's daily finance &amp; real-estate tool series. Everything runs in your browser; nothing is sent anywhere.</p>
+</div>
+<script>
+const $=id=>document.getElementById(id); const fmt=n=>'$'+Math.round(n).toLocaleString();
+const PRESETS=[
+{price:425000,gift:40000,donors:1,recipients:1,exclusion:19000,isLoan:'gift',repay:0,reserves:15000,split:'no'},
+{price:525000,gift:60000,donors:2,recipients:2,exclusion:19000,isLoan:'gift',repay:0,reserves:22000,split:'no'},
+{price:650000,gift:150000,donors:1,recipients:1,exclusion:19000,isLoan:'gift',repay:0,reserves:30000,split:'yes'},
+{price:425000,gift:60000,donors:2,recipients:1,exclusion:19000,isLoan:'loan',repay:350,reserves:18000,split:'no'}];
+function preset(i){let p=PRESETS[i];for(let k in p)$(k).value=p[k];calc()}
+function vals(){return{price:+$('price').value||0,gift:+$('gift').value||0,donors:Math.max(1,+$('donors').value||1),recipients:Math.max(1,+$('recipients').value||1),exclusion:+$('exclusion').value||0,isLoan:$('isLoan').value,repay:+$('repay').value||0,reserves:+$('reserves').value||0,split:$('split').value}}
+function calc(){let v=vals();let pairs=v.donors*v.recipients;let cap=pairs*v.exclusion;let effCap=v.split==='yes'?cap*2:cap;let excess=Math.max(0,v.gift-effCap);let splitWouldHelp=v.split!=='yes'&&v.gift>cap&&v.gift<=cap*2;let share=v.price?v.gift/v.price*100:0;
+let seal,why;
+if(v.isLoan==='loan'&&v.repay>0){seal='SECRET LOAN TRAP';why='Repayment is expected, so an underwriter should count '+fmt(v.repay)+'/mo as debt. Calling it a gift on paper while paying it back in private is where families and loans both get hurt.'}
+else if(splitWouldHelp){seal='SPLIT IT';why='This gift fits under the exclusion if it is split across December and January. Timing does the work — no return, no lifetime exemption spent.'}
+else if(excess>0){seal='PAPER IT RIGHT';why='The gift is clean, but '+fmt(excess)+' sits above the annual exclusion. Expect Form 709 and that amount counted against lifetime exemption — paperwork, not panic.'}
+else if(v.isLoan==='unsure'){seal='PAPER IT RIGHT';why='The money fits, but nobody has said out loud whether repayment is expected. Say it, write it, and sign a gift letter that matches reality before the lender asks.'}
+else{seal='CLEAN GIFT';why='The gift fits inside the annual exclusion for every donor-recipient pair. Get the gift letter, keep the paper trail, and close.'}
+let loanTotal=v.repay*12*5;
+$('out').innerHTML='<div class="seal">'+seal+'</div><p>'+why+'</p><div class="big">'+fmt(effCap)+'</div><p class="note">tax-free capacity '+(v.split==='yes'?'(split across year-end) ':'')+'from '+pairs+' donor-recipient pair'+(pairs>1?'s':'')+'</p>'
++'<div class="row"><span>Gift</span><b>'+fmt(v.gift)+'</b></div><div class="row"><span>Above exclusion (lifetime exemption used)</span><b>'+fmt(excess)+'</b></div><div class="row"><span>Gift as share of price</span><b>'+share.toFixed(1)+'%</b></div><div class="row"><span>Reserves after closing</span><b>'+fmt(v.reserves)+'</b></div>'
++(v.repay?'<div class="row"><span>Hidden-loan cost, 5 years of repayments</span><b>'+fmt(loanTotal)+'</b></div>':'')
++'<div class="bar"><div style="width:'+Math.min(100,effCap/Math.max(v.gift,effCap)*100)+'%;background:#C8B98A"></div><div style="width:'+Math.max(0,100-Math.min(100,effCap/Math.max(v.gift,effCap)*100))+'%;background:#8A2E2E"></div></div><p class="note">Gold = covered by exclusion · Red = reported / lifetime exemption</p>';
+let rows='';for(let d=1;d<=2;d++)for(let r=1;r<=2;r++){let c=d*r*v.exclusion;rows+='<tr><td>'+d+' donor(s) → '+r+' recipient(s)</td><td>'+fmt(c)+'</td><td>'+fmt(c*2)+'</td><td>'+(v.gift<=c?'Fits':v.gift<=c*2?'Fits if split':'Form 709')+'</td></tr>'}
+$('table').innerHTML='<table><tr><th>Structure</th><th>One year</th><th>Split Dec/Jan</th><th>For this gift</th></tr>'+rows+'</table>';
+window._summary='Gift Money Verdict: '+seal+' — Gift '+fmt(v.gift)+', capacity '+fmt(effCap)+', excess '+fmt(excess)+', '+share.toFixed(1)+'% of a '+fmt(v.price)+' home.';}
+function saveCase(){let v=vals();let a=JSON.parse(localStorage.getItem('giftCases')||'[]');a.push({...v,seal:document.querySelector('.seal')?.textContent||''});localStorage.setItem('giftCases',JSON.stringify(a));renderSaved()}
+function renderSaved(){let a=JSON.parse(localStorage.getItem('giftCases')||'[]');$('saved').innerHTML=a.length?'<p class="note">Saved cases: '+a.map((c,i)=>'#'+(i+1)+' '+fmt(c.gift)+' — '+c.seal).join(' · ')+'</p>':''}
+function copySummary(){navigator.clipboard&&navigator.clipboard.writeText(window._summary||'');alert('Summary copied')}
+calc();renderSaved();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
